@@ -23,7 +23,6 @@ When looking up prices, packages, documentation, or availability — find the si
 
 | Need | Use this | Not this |
 |---|---|---|
-| Hardware prices | PCPartPicker (global), Google Shopping, or the regional aggregator for your locale | Each retailer's site separately |
 | npm package info | npmjs.com/package/[name] | Multiple blog posts |
 | Python packages | pypi.org/project/[name] | Multiple sites |
 | GitHub repo info | `gh` CLI | WebFetch on github.com |
