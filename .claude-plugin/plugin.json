@@ -1,0 +1,7 @@
+{
+  "name": "lean-ops",
+  "version": "1.0.0",
+  "description": "Minimise token and tool usage across any task — research, file ops, web lookups, and multi-step work. Applies by default.",
+  "author": "Cameron Moir",
+  "keywords": ["efficiency", "tokens", "research", "performance", "lean"]
+}
