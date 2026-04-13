@@ -1,6 +1,6 @@
 ---
 name: lean-ops
-description: Minimise token and tool usage for any task — research, file operations, web lookups, or multi-step tasks. Use when efficiency matters or when a task risks burning unnecessary context.
+description: Minimise token and tool usage for any task — research, file operations, web lookups, or multi-step work. Applies by default to any task involving tool calls, external lookups, or multi-step execution.
 ---
 
 **These rules apply by default on every task.** Override only when the user explicitly asks for verbose output, full file contents, or exhaustive research.
@@ -23,12 +23,14 @@ When looking up prices, packages, documentation, or availability — find the si
 
 | Need | Use this | Not this |
 |---|---|---|
-| Australian hardware prices | staticice.com.au | Umart + Computer Alliance + Scorptec separately |
+| Hardware prices | PCPartPicker (global), Google Shopping, or the regional aggregator for your locale | Each retailer's site separately |
 | npm package info | npmjs.com/package/[name] | Multiple blog posts |
 | Python packages | pypi.org/project/[name] | Multiple sites |
 | GitHub repo info | `gh` CLI | WebFetch on github.com |
-| Crate (Rust) info | crates.io/crates/[name] | Multiple sites |
-| Can I Use (browser support) | caniuse.com | MDN + multiple sources |
+| Rust crates | crates.io/crates/[name] | Multiple sites |
+| Browser support | caniuse.com | MDN + multiple sources |
+| API docs | The official docs URL directly | Search engine → click through results |
+| Stack Overflow answers | Search with `site:stackoverflow.com` | Browsing question lists |
 
 If an aggregator exists, use it. One fetch beats five.
 
@@ -46,9 +48,9 @@ WebSearch("X price") → wait → WebSearch("Y availability") → wait → WebFe
 
 ### Subagents for deep research
 
-If a research task will take more than 2-3 tool calls, delegate it to a subagent. This keeps the main context clean and the subagent can work in parallel with other tasks.
+Delegate to a subagent when a research task is open-ended, will consume many tool calls, or would flood the main context with raw results you'll need to synthesise. The signal is ambiguity plus volume — not a fixed tool-call count.
 
-The main context is expensive. Don't fill it with search results that could live in a subagent's context instead.
+Keep the main context for reasoning, not for raw data. If the results of a lookup are intermediary (you'll summarise them before acting), they belong in a subagent.
 
 ### Stop when you have enough
 
@@ -57,6 +59,18 @@ The goal is a correct answer, not an exhaustive survey. If the first result answ
 ---
 
 ## File Operations
+
+### Skip noise directories by default
+
+Never search, read, or recurse into these unless explicitly asked:
+
+- `node_modules/`
+- `.git/`
+- `dist/`, `build/`, `.next/`, `out/`
+- `__pycache__/`, `.venv/`, `venv/`
+- `.cache/`, `coverage/`
+
+These are generated artefacts. Searching them wastes tokens and pollutes results.
 
 ### Check size before reading
 
@@ -67,7 +81,7 @@ Before reading any file, check how large it is. For bash output, pipe through `h
 wc -l src/bigfile.ts
 
 # Filter bash output before reading
-npm list 2>/dev/null | grep "package-name"
+npm list --depth=0 2>/dev/null | grep "package-name"
 git log --oneline | head -20
 ```
 
@@ -119,6 +133,17 @@ Before reading a large directory tree, check if what you're looking for exists. 
 
 ---
 
+## Context Window Awareness
+
+The context window is a finite, shared resource. Treat it like RAM — don't page in data you won't use.
+
+- **Prefer targeted reads over full reads.** A 2,000-line file read in full consumes context that could hold several more tool results.
+- **Summarise before storing.** If you fetch a long document to extract one fact, extract the fact and discard the rest mentally — don't repeat the raw content back in your response.
+- **Front-load decisions.** The more you plan upfront, the fewer corrective tool calls you need mid-task.
+- **Watch for compaction signals.** If the conversation is long, assume earlier tool results may have been compacted. Re-read only what you actually need, not everything you touched earlier.
+
+---
+
 ## Output Economy
 
 Match response length to task complexity.
@@ -139,6 +164,7 @@ Any time you catch yourself about to:
 - Make the same search twice with slightly different terms
 - Fetch an individual site when an aggregator covers it
 - Read a full file to find one function
+- Recurse into node_modules or dist when searching a project
 - Do three sequential lookups that could be parallel
 - Summarise tool output that's already visible in the conversation
 
